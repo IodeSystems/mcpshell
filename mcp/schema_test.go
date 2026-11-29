@@ -3,11 +3,79 @@ package mcp_test
 import (
 	"bytes"
 	"encoding/json"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/iodesystems/mcpshell/mcp"
+	"github.com/iodesystems/mcpshell/runtime"
 )
+
+// varsSchemaDescription returns the description text of the eval tool's
+// `vars` parameter, as the server sends it in tools/list.
+func varsSchemaDescription(t *testing.T) string {
+	t.Helper()
+	var out bytes.Buffer
+	in := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` + "\n"
+	if err := mcp.NewServer(coreShell(), 16000).RunStdio(strings.NewReader(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Result struct {
+			Tools []struct {
+				InputSchema json.RawMessage
+			}
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Result.Tools) == 0 {
+		t.Fatal("no tools")
+	}
+	var schema struct {
+		Properties struct {
+			Vars struct {
+				Description string
+			} `json:"vars"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(m.Result.Tools[0].InputSchema, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if schema.Properties.Vars.Description == "" {
+		t.Fatal("no description on the vars parameter")
+	}
+	return schema.Properties.Vars.Description
+}
+
+// The vars guidance lives in exactly one model-facing place: the eval tool's
+// vars schema description, where the model reads it while filling the call.
+func TestVarsSchemaDescriptionIsCanonical(t *testing.T) {
+	desc := varsSchemaDescription(t)
+
+	// The canonical statement carries the guidance with a one-line example.
+	for _, want := range []string{"file paths", "regex", "user data", "double-escaping"} {
+		if !strings.Contains(desc, want) {
+			t.Errorf("vars description lacks %q: %s", want, desc)
+		}
+	}
+	// The one-line example shows a Windows path surviving as JSON.
+	if !regexp.MustCompile(`C:\\\\Users`).MatchString(desc) {
+		t.Errorf("vars description lacks a one-line example with a backslash path: %s", desc)
+	}
+
+	// The duplicated prose is gone from the ToolDescription, which keeps the
+	// raw-string and persistence sentences but not the vars guidance.
+	if strings.Contains(runtime.ToolDescription, "Pass paths, regex") {
+		t.Errorf("ToolDescription still carries the duplicated vars guidance: %s", runtime.ToolDescription)
+	}
+	for _, keep := range []string{`r"..."`, "persist across calls", "help() lists commands"} {
+		if !strings.Contains(runtime.ToolDescription, keep) {
+			t.Errorf("ToolDescription lost %q: %s", keep, runtime.ToolDescription)
+		}
+	}
+}
 
 // Gemini accepts only an OpenAPI 3 subset of JSON Schema: no type arrays, no
 // additionalProperties, no combinators, $ref, const or patternProperties.

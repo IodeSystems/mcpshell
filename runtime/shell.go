@@ -491,8 +491,6 @@ chain(() => getData(), d => transform(d)) // sequential`
 
 // ToolDescription is the short tool-call schema description for LLM clients.
 const ToolDescription = "Execute mcpshell code (JS subset with pipes). " +
-	"Pass paths, regex, file content and other data in vars, not as string literals in code: " +
-	"vars {\"path\": \"C:\\\\a.txt\", \"re\": \"\\\\d+\"} binds path and re for that call only. " +
 	"For inline strings with backslashes use r\"...\" or r`...` (raw strings). " +
 	"Top-level let/const/function/class persist across calls (no export needed). " +
 	"help() lists commands."
