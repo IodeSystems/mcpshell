@@ -131,6 +131,28 @@ func TestEvalCore(t *testing.T) {
 	}
 }
 
+// \uXXXX and \xXX decode to the character they name, as JavaScript does, and
+// the short escapes that always worked still do.
+func TestStringLiteralEscapes(t *testing.T) {
+	cases := []struct {
+		name, src, want string
+	}{
+		{"nul escape decodes", `"a\u0000b".length`, "3"},
+		{"hex escape", `"\x41"`, "A"},
+		{"unicode escape", `"\u0041"`, "A"},
+		{"newline still decoded", `"\n".length`, "1"},
+		{"backslash still decoded", "\"\\\\\"", "\\"},
+		{"plain string unchanged", `"plain"`, "plain"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := evalDisplay(t, c.src); got != c.want {
+				t.Errorf("eval(%q) = %q, want %q", c.src, got, c.want)
+			}
+		})
+	}
+}
+
 func TestEvalExportPersists(t *testing.T) {
 	sh := runtime.NewShell()
 	if _, err := sh.EvalExported(`export let shared = 99`, nil); err != nil {

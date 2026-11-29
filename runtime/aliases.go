@@ -78,6 +78,19 @@ var jsMethodHints = map[string]map[string]string{
 	"array": {},
 }
 
+// hexVal maps a hex digit to its value, or -1 if the rune is not one.
+func hexVal(c rune) rune {
+	switch {
+	case c >= '0' && c <= '9':
+		return c - '0'
+	case c >= 'a' && c <= 'f':
+		return c - 'a' + 10
+	case c >= 'A' && c <= 'F':
+		return c - 'A' + 10
+	}
+	return -1
+}
+
 // unescapeString resolves backslash escapes in a regular (non-raw) string body.
 func unescapeString(s string) string {
 	if !strings.ContainsRune(s, '\\') {
@@ -104,6 +117,30 @@ func unescapeString(s string) string {
 				sb.WriteRune('`')
 			case '$':
 				sb.WriteRune('$')
+			case 'x', 'u':
+				n := 2
+				if rs[i+1] == 'u' {
+					n = 4
+				}
+				if i+2+n <= len(rs) {
+					var v rune
+					ok := true
+					for k := 0; k < n; k++ {
+						h := hexVal(rs[i+2+k])
+						if h < 0 {
+							ok = false
+							break
+						}
+						v = v<<4 | h
+					}
+					if ok {
+						sb.WriteRune(v)
+						i += 1 + n
+						continue
+					}
+				}
+				sb.WriteRune('\\')
+				sb.WriteRune(rs[i+1])
 			default:
 				sb.WriteRune('\\')
 				sb.WriteRune(rs[i+1])
