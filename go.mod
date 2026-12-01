@@ -8,7 +8,7 @@ require (
 	github.com/chromedp/chromedp v0.24.1
 	github.com/dlclark/regexp2/v2 v2.13.3
 	github.com/lib/pq v1.12.3
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
