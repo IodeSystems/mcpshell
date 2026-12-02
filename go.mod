@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/antlr4-go/antlr/v4 v4.13.1
-	github.com/chromedp/chromedp v0.24.1
+	github.com/chromedp/chromedp v0.24.2
 	github.com/dlclark/regexp2/v2 v2.13.3
 	github.com/lib/pq v1.12.3
 	modernc.org/sqlite v1.64.0
